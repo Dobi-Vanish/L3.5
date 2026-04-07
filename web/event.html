@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ .title }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container">
+        <a class="navbar-brand" href="/">Booking Service</a>
+    </div>
+</nav>
+<div class="container mt-4">
+    <h1>{{ .event.Name }}</h1>
+    <p><strong>Date:</strong> {{ .event.Date.Format "2006-01-02 15:04" }}</p>
+    <p><strong>Total seats:</strong> {{ .event.TotalSeats }}</p>
+    <p><strong>Available seats:</strong> {{ .available }}</p>
+    <p><strong>Booking TTL:</strong> {{ .event.BookingTTLMinutes }} minutes</p>
+
+    {{ if .bookingOpen }}
+    <h2 class="mt-4">Book a Seat</h2>
+    {{ if gt .available 0 }}
+    <form id="bookForm">
+        <div class="mb-3">
+            <label for="customerName" class="form-label">Your Name</label>
+            <input type="text" class="form-control" id="customerName" required>
+        </div>
+        <div class="mb-3">
+            <label for="seats" class="form-label">Number of seats</label>
+            <input type="number" class="form-control" id="seats" min="1" value="1" required>
+        </div>
+        <button type="submit" class="btn btn-primary">Book</button>
+        {{ else }}
+        <div class="alert alert-warning">No seats available.</div>
+        {{ end }}
+    </form>
+    {{ else }}
+    <div class="alert alert-warning">Booking is closed – event has already started.</div>
+    {{ end }}
+
+    <h2 class="mt-5">Current Bookings</h2>
+    {{ if .bookings }}
+    <table class="table">
+        <thead>
+        <tr>
+            <th>Customer</th>
+            <th>Seats</th>
+            <th>Status</th>
+            <th>Booked At</th>
+            <th>Expires At</th>
+        </tr>
+        </thead>
+        <tbody>
+        {{ range .bookings }}
+        <tr>
+            <td>{{ .CustomerName }}</td>
+            <td>{{ .Seats }}</td>
+            <td>
+                {{ if eq .Status "pending" }}<span class="badge bg-warning">Pending</span>
+                {{ else if eq .Status "confirmed" }}<span class="badge bg-success">Confirmed</span>
+                {{ else }}<span class="badge bg-secondary">Cancelled</span>{{ end }}
+            </td>
+            <td>{{ .CreatedAt.Format "2006-01-02 15:04" }}</td>
+            <td>{{ if .ExpiresAt }}{{ .ExpiresAt.Format "2006-01-02 15:04" }}{{ else }}—{{ end }}</td>
+        </tr>
+        {{ end }}
+        </tbody>
+    </table>
+    {{ else }}
+    <p>No bookings yet.</p>
+    {{ end }}
+</div>
+
+<script>
+    document.getElementById('bookForm')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const customerName = document.getElementById('customerName').value;
+        const seats = parseInt(document.getElementById('seats').value);
+        const response = await fetch('/api/events/{{ .event.ID }}/book', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customer_name: customerName, seats: seats })
+        });
+        if (response.ok) {
+            location.reload();
+        } else {
+            const error = await response.json();
+            alert('Booking failed: ' + error.error);
+        }
+    });
+
+    document.querySelectorAll('.confirm-btn').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+            const bookingId = e.target.dataset.bookingId;
+            const response = await fetch('/api/events/{{ .event.ID }}/confirm', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ booking_id: bookingId })
+            });
+            if (response.ok) {
+                location.reload();
+            } else {
+                const error = await response.json();
+                alert('Confirmation failed: ' + error.error);
+            }
+        });
+    });
+</script>
+</body>
+</html>

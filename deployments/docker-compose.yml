@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:13-alpine
+    environment:
+      POSTGRES_DB: bookings
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - app-net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: ..
+      dockerfile: server.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      POSTGRES_DSN: postgres://postgres:password@postgres:5432/bookings?sslmode=disable
+      HTTP_SERVER_PORT: 8080
+      LOG_LEVEL: info
+      CLEANUP_INTERVAL_SECONDS: 60
+      CONFIG_PATH: /app/configs/config.yml
+    networks:
+      - app-net
+
+networks:
+  app-net:
+
+volumes:
+  postgres_data:

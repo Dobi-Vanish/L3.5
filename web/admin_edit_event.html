@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Edit Event</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark">
+  <div class="container">
+    <a class="navbar-brand" href="/admin">Admin Panel</a>
+  </div>
+</nav>
+<div class="container mt-4">
+  <h1>Edit Event: {{ .event.Name }}</h1>
+  <form id="editEventForm">
+    <div class="mb-3">
+      <label for="name" class="form-label">Event Name</label>
+      <input type="text" class="form-control" id="name" name="name" value="{{ .event.Name }}" required>
+    </div>
+    <div class="mb-3">
+      <label for="date" class="form-label">Date and Time</label>
+      <input type="datetime-local" class="form-control" id="date" name="date" value="{{ .event.Date.Format "2006-01-02T15:04" }}" required>
+    </div>
+    <div class="mb-3">
+      <label for="totalSeats" class="form-label">Total Seats</label>
+      <input type="number" class="form-control" id="totalSeats" name="totalSeats" value="{{ .event.TotalSeats }}" min="1" required>
+    </div>
+    <div class="mb-3">
+      <label for="bookingTTL" class="form-label">Booking TTL (minutes)</label>
+      <input type="number" class="form-control" id="bookingTTL" name="bookingTTL" value="{{ .event.BookingTTLMinutes }}" min="1" required>
+    </div>
+    <button type="submit" class="btn btn-success">Update</button>
+    <a href="/admin/events/{{ .event.ID }}" class="btn btn-secondary">Cancel</a>
+  </form>
+</div>
+<script>
+  document.getElementById('editEventForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const data = {
+      name: formData.get('name'),
+      date: new Date(formData.get('date')).toISOString(),
+      total_seats: parseInt(formData.get('totalSeats')),
+      booking_ttl_minutes: parseInt(formData.get('bookingTTL'))
+    };
+    const response = await fetch('/api/events/{{ .event.ID }}', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    if (response.ok) {
+      window.location.href = '/admin/events/{{ .event.ID }}';
+    } else {
+      const error = await response.json();
+      alert('Update failed: ' + error.error);
+    }
+  });
+</script>
+</body>
+</html>
